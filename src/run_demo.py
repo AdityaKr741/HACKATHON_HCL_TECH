@@ -1,6 +1,8 @@
 import argparse
 import json
 import os
+import sys
+from botocore.exceptions import NoCredentialsError
 from moto import mock_aws
 
 from src.ingest_day1 import run_day1_ingestion
@@ -9,9 +11,8 @@ from src.metadata_logger import load_ingestion_history
 from src.s3_helper import get_s3_client, list_s3_files, load_config, read_json_from_s3
 
 
-def execute_full_demo(s3_client, cfg, bucket_name, repo_root):
+def execute_full_demo(s3_client, cfg, bucket_name, region_name, repo_root):
     """Run Day 1, Day 2, Day 3, a duplicate rerun check, and display S3 contents."""
-    region_name = cfg["aws_region"]
     data_root = os.path.join(repo_root, "data")
 
     print("=================================================================")
@@ -68,21 +69,32 @@ def main():
         help="Use 'mock' for local moto S3 simulation or 'aws' for real AWS S3",
     )
     parser.add_argument("--bucket", default=None, help="Override S3 bucket name from config/config.json")
+    parser.add_argument("--region", default=None, help="Override AWS region (e.g. ap-south-1 or us-east-1)")
     args = parser.parse_args()
 
     cfg = load_config()
     bucket_name = args.bucket or cfg["bucket_name"]
+    region_name = args.region or os.environ.get("AWS_DEFAULT_REGION") or cfg["aws_region"]
     repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
     if args.mode == "mock":
         print("[MODE] Running in LOCAL MOCK AWS (moto) mode - no AWS charges or account required.")
         with mock_aws():
-            s3_client = get_s3_client(region_name=cfg["aws_region"])
-            execute_full_demo(s3_client, cfg, bucket_name, repo_root)
+            s3_client = get_s3_client(region_name=region_name)
+            execute_full_demo(s3_client, cfg, bucket_name, region_name, repo_root)
     else:
-        print("[MODE] Running against REAL AWS S3 using configured AWS credentials.")
-        s3_client = get_s3_client(region_name=cfg["aws_region"])
-        execute_full_demo(s3_client, cfg, bucket_name, repo_root)
+        print(f"[MODE] Running against REAL AWS S3 (region={region_name}) using configured AWS credentials.")
+        try:
+            s3_client = get_s3_client(region_name=region_name)
+            execute_full_demo(s3_client, cfg, bucket_name, region_name, repo_root)
+        except NoCredentialsError:
+            print("\n[ERROR] AWS credentials were not found.")
+            print("Set your IAM Access Key and Secret Key in PowerShell first, then re-run:")
+            print('  $env:AWS_ACCESS_KEY_ID="YOUR_ACCESS_KEY_ID"')
+            print('  $env:AWS_SECRET_ACCESS_KEY="YOUR_SECRET_ACCESS_KEY"')
+            print(f'  $env:AWS_DEFAULT_REGION="{region_name}"')
+            print("Or run `aws configure` if the AWS CLI is installed.")
+            sys.exit(1)
 
 
 if __name__ == "__main__":

@@ -1,5 +1,7 @@
 import argparse
 import os
+import sys
+from botocore.exceptions import NoCredentialsError
 from moto import mock_aws
 
 from src.ingestion_core import ingest_files_to_bronze
@@ -27,12 +29,13 @@ def main():
     parser.add_argument("--day", choices=["day2", "day3"], required=True, help="Incremental batch day to ingest")
     parser.add_argument("--mode", choices=["mock", "aws"], default="mock", help="Run against local moto mock S3 or real AWS S3")
     parser.add_argument("--bucket", default=None, help="Override S3 bucket name from config/config.json")
+    parser.add_argument("--region", default=None, help="Override AWS region (e.g. ap-south-1 or us-east-1)")
     parser.add_argument("--source-dir", default=None, help="Override path to incremental CSV folder")
     args = parser.parse_args()
 
     cfg = load_config()
     bucket_name = args.bucket or cfg["bucket_name"]
-    region_name = cfg["aws_region"]
+    region_name = args.region or os.environ.get("AWS_DEFAULT_REGION") or cfg["aws_region"]
     repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     source_dir = args.source_dir or os.path.join(repo_root, "data", args.day)
     filenames = cfg[f"{args.day}_files"]
@@ -42,8 +45,13 @@ def main():
             s3_client = get_s3_client(region_name=region_name)
             run_incremental_ingestion(s3_client, bucket_name, region_name, args.day, source_dir, filenames)
     else:
-        s3_client = get_s3_client(region_name=region_name)
-        run_incremental_ingestion(s3_client, bucket_name, region_name, args.day, source_dir, filenames)
+        try:
+            s3_client = get_s3_client(region_name=region_name)
+            run_incremental_ingestion(s3_client, bucket_name, region_name, args.day, source_dir, filenames)
+        except NoCredentialsError:
+            print("\n[ERROR] AWS credentials were not found.")
+            print("Set AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, and AWS_DEFAULT_REGION in PowerShell, or run `aws configure`.")
+            sys.exit(1)
 
 
 if __name__ == "__main__":

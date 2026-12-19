@@ -2,26 +2,44 @@ import argparse
 import os
 import sys
 
+import boto3
+from botocore.config import Config
 from botocore.exceptions import ClientError, NoCredentialsError
 
 from src.dashboard_builder import build_dashboard
 from src.s3_helper import get_s3_client, load_config
 
 
-def deploy_to_private_s3(s3_client, html_path, bucket_name, s3_key, expires_hours=24):
-    """Upload dashboard HTML privately to S3 and return a shareable HTTPS presigned URL."""
+def detect_bucket_region(s3_client, bucket_name, fallback_region="ap-south-1"):
+    """Detect the actual AWS region of an S3 bucket so presigned URLs match."""
+    try:
+        loc = s3_client.get_bucket_location(Bucket=bucket_name).get("LocationConstraint")
+        return "us-east-1" if loc is None else loc
+    except ClientError:
+        return fallback_region
+
+
+def deploy_to_private_s3(s3_client, html_path, bucket_name, s3_key, expires_hours=24, region_name=None):
+    """Upload dashboard HTML privately to S3 and return a region-matched HTTPS presigned URL."""
     s3_client.upload_file(
         html_path,
         bucket_name,
         s3_key,
         ExtraArgs={"ContentType": "text/html; charset=utf-8"},
     )
-    url = s3_client.generate_presigned_url(
+    actual_region = region_name or detect_bucket_region(s3_client, bucket_name)
+    signer_client = boto3.client(
+        "s3",
+        region_name=actual_region,
+        endpoint_url=f"https://s3.{actual_region}.amazonaws.com",
+        config=Config(signature_version="s3v4", s3={"addressing_style": "virtual"}),
+    )
+    url = signer_client.generate_presigned_url(
         "get_object",
         Params={"Bucket": bucket_name, "Key": s3_key},
         ExpiresIn=int(expires_hours * 3600),
     )
-    return f"s3://{bucket_name}/{s3_key}", url
+    return f"s3://{bucket_name}/{s3_key}", actual_region, url
 
 
 def main():
@@ -58,11 +76,17 @@ def main():
     try:
         html_path, _ = build_dashboard(mode=args.source, bucket_name=bucket_name, region_name=region_name)
         s3_client = get_s3_client(region_name)
-        s3_uri, presigned_url = deploy_to_private_s3(
-            s3_client, html_path, bucket_name, args.key, expires_hours=args.expires_hours
+        s3_uri, actual_region, presigned_url = deploy_to_private_s3(
+            s3_client,
+            html_path,
+            bucket_name,
+            args.key,
+            expires_hours=args.expires_hours,
+            region_name=args.region,
         )
         print("\n[DEPLOYED] Dashboard uploaded successfully!")
         print(f"  S3 Location : {s3_uri}")
+        print(f"  Region      : {actual_region}")
         print(f"  Valid For   : {args.expires_hours:g} hours (private bucket stays secure)")
         print(f"\n  Shareable Live URL (open in any browser):\n  {presigned_url}\n")
     except NoCredentialsError:

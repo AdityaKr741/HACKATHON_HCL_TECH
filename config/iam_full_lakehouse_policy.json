@@ -1,0 +1,30 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AllowListLakehouseBucket",
+      "Effect": "Allow",
+      "Action": [
+        "s3:ListBucket",
+        "s3:GetBucketLocation"
+      ],
+      "Resource": "arn:aws:s3:::abc-motors-coderiders03"
+    },
+    {
+      "Sid": "AllowBronzeSilverGoldQuarantineReadWrite",
+      "Effect": "Allow",
+      "Action": [
+        "s3:PutObject",
+        "s3:GetObject",
+        "s3:HeadObject"
+      ],
+      "Resource": [
+        "arn:aws:s3:::abc-motors-coderiders03/bronze/*",
+        "arn:aws:s3:::abc-motors-coderiders03/silver/*",
+        "arn:aws:s3:::abc-motors-coderiders03/gold/*",
+        "arn:aws:s3:::abc-motors-coderiders03/quarantine/*",
+        "arn:aws:s3:::abc-motors-coderiders03/metadata/*"
+      ]
+    }
+  ]
+}

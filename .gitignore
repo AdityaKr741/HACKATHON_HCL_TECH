@@ -13,6 +13,10 @@ venv/
 *.key
 .aws/
 
-# Local temporary logs
+# Local temporary logs and generated lakehouse layer outputs
 logs/
 *.log
+data/bronze_download/
+data/silver/
+data/gold/
+data/quarantine/

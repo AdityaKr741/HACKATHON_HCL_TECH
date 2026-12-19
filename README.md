@@ -67,8 +67,4 @@ Also generated reconciliation reports to validate production and sales records a
 - Silver and Gold transformation-related files under `src/`
 - Relevant tests under `tests/`
 
-## Execution Commands
 
-**Silver transformation**
-```powershell
-python -m src.silver_transform --mode aws --bucket abc-motors-coderiders03

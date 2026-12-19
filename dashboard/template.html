@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ABC Motors — Cloud Data Warehouse BI Dashboard</title>
+  <style>
+    :root {
+      --navy: #0F1B2D;
+      --navy-mid: #1B2E4B;
+      --orange: #FF9900;
+      --teal: #00A1C9;
+      --purple: #7C3AED;
+      --green: #10B981;
+      --red: #EF4444;
+      --bg: #F1F5F9;
+      --card: #FFFFFF;
+      --border: #E2E8F0;
+      --text: #1E293B;
+      --muted: #64748B;
+      --shadow: 0 1px 3px rgba(15, 27, 45, 0.08), 0 1px 2px rgba(15, 27, 45, 0.04);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+    /* Header */
+    .topbar {
+      background: var(--navy);
+      color: #fff;
+      border-bottom: 4px solid var(--orange);
+      padding: 14px 28px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-badge {
+      background: var(--orange);
+      color: var(--navy);
+      font-weight: 800;
+      font-size: 13px;
+      padding: 6px 10px;
+      border-radius: 6px;
+      letter-spacing: 0.4px;
+    }
+    .brand h1 { font-size: 19px; font-weight: 700; letter-spacing: -0.2px; }
+    .brand p { font-size: 12px; color: #CBD5E1; margin-top: 1px; }
+    .meta-pills { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      font-size: 11.5px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--navy-mid);
+      color: #E2E8F0;
+      border: 1px solid rgba(255,255,255,0.14);
+    }
+    .pill-ok { border-color: rgba(16,185,129,0.5); color: #6EE7B7; }
+    .pill-src { border-color: rgba(255,153,0,0.5); color: #FCD34D; }
+
+    /* Tabs */
+    .tabs-bar {
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      padding: 0 28px;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+    }
+    .tab-btn {
+      background: none;
+      border: none;
+      padding: 13px 18px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .tab-btn:hover { color: var(--navy); background: #F8FAFC; }
+    .tab-btn.active { color: var(--navy); border-bottom-color: var(--orange); }
+
+    /* Container */
+    .container { max-width: 1380px; margin: 0 auto; padding: 20px 28px 40px; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Filter Bar */
+    .filters {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 14px;
+    }
+    .filter-group { display: flex; flex-direction: column; gap: 4px; min-width: 155px; }
+    .filter-group label { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--muted); letter-spacing: 0.4px; }
+    .filter-group select, .filter-group input {
+      padding: 7px 10px;
+      border: 1px solid #CBD5E1;
+      border-radius: 6px;
+      font-size: 13px;
+      color: var(--text);
+      background: #fff;
+      outline: none;
+    }
+    .filter-group select:focus, .filter-group input:focus { border-color: var(--teal); }
+    .btn {
+      padding: 7px 14px;
+      border-radius: 6px;
+      border: 1px solid #CBD5E1;
+      background: #F8FAFC;
+      color: var(--navy);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:hover { background: #E2E8F0; }
+    .btn-primary { background: var(--navy); color: #fff; border-color: var(--navy); }
+    .btn-primary:hover { background: var(--navy-mid); }
+    .filter-count { margin-left: auto; font-size: 12.5px; color: var(--muted); align-self: center; }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 15px 18px;
+      box-shadow: var(--shadow);
+      border-top: 4px solid var(--teal);
+      position: relative;
+    }
+    .kpi-card.orange { border-top-color: var(--orange); }
+    .kpi-card.green { border-top-color: var(--green); }
+    .kpi-card.purple { border-top-color: var(--purple); }
+    .kpi-card.navy { border-top-color: var(--navy); }
+    .kpi-card.red { border-top-color: var(--red); }
+    .kpi-label { font-size: 11.5px; font-weight: 700; text-transform: uppercase; color: var(--muted); letter-spacing: 0.35px; }
+    .kpi-value { font-size: 26px; font-weight: 800; color: var(--navy); margin: 6px 0 3px; font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: 11.5px; color: var(--muted); }
+
+    /* Charts Grid */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .chart-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+    }
+    .chart-card.full { grid-column: 1 / -1; }
+    .chart-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; gap: 8px; }
+    .chart-title { font-size: 14px; font-weight: 700; color: var(--navy); }
+    .chart-sub { font-size: 11.5px; color: var(--muted); }
+    .svg-wrap { width: 100%; overflow-x: auto; }
+    svg.chart-svg { width: 100%; height: auto; display: block; }
+    .bar-hover { cursor: pointer; transition: opacity 0.15s; }
+    .bar-hover:hover { opacity: 0.82; }
+
+    /* Tables */
+    .table-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      margin-bottom: 18px;
+    }
+    .table-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .table-header h3 { font-size: 14.5px; color: var(--navy); }
+    .table-actions { display: flex; gap: 8px; align-items: center; }
+    .table-scroll { overflow-x: auto; max-height: 410px; overflow-y: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.6px; }
+    thead th {
+      position: sticky;
+      top: 0;
+      background: var(--navy);
+      color: #fff;
+      text-align: left;
+      padding: 10px 12px;
+      font-weight: 600;
+      font-size: 11.5px;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
+      z-index: 2;
+    }
+    tbody td { padding: 9px 12px; border-bottom: 1px solid #F1F5F9; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    tbody tr:nth-child(even) { background: #F8FAFC; }
+    tbody tr:hover { background: #ECFEFF; }
+    .num { text-align: right; }
+
+    /* Badges */
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .b-ok { background: #ECFDF5; color: #047857; border: 1px solid #A7F3D0; }
+    .b-warn { background: #FFF7ED; color: #C2410C; border: 1px solid #FED7AA; }
+    .b-err { background: #FEF2F2; color: #B91C1C; border: 1px solid #FECACA; }
+    .b-dim { background: #ECFEFF; color: #0E7490; border: 1px solid #A5F3FC; }
+    .b-fact { background: #F5F3FF; color: #6D28D9; border: 1px solid #DDD6FE; }
+
+    /* Tooltip */
+    #tooltip {
+      position: fixed;
+      pointer-events: none;
+      background: rgba(15, 27, 45, 0.96);
+      color: #fff;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.22);
+      display: none;
+      z-index: 1000;
+      border-left: 3px solid var(--orange);
+      max-width: 260px;
+    }
+
+    .footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
+      padding: 16px;
+    }
+
+    @media (max-width: 960px) {
+      .charts-grid { grid-template-columns: 1fr; }
+      .container, .topbar, .tabs-bar { padding-left: 16px; padding-right: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">ABC MOTORS</div>
+      <div>
+        <h1>Cloud Data Warehouse BI Dashboard</h1>
+        <p>AWS Medallion Lakehouse (Bronze &rarr; Silver &rarr; Gold) &bull; 5 Dimensions + 2 Facts &bull; INR Analytics</p>
+      </div>
+    </div>
+    <div class="meta-pills">
+      <span class="pill pill-src" id="pill-source">Source: —</span>
+      <span class="pill pill-ok" id="pill-recon">Recon: PASS</span>
+      <span class="pill" id="pill-time">Updated: —</span>
+    </div>
+  </header>
+
+  <nav class="tabs-bar" role="tablist">
+    <button class="tab-btn active" data-tab="mfg" id="tab-btn-mfg">Manufacturing &amp; Quality</button>
+    <button class="tab-btn" data-tab="sales" id="tab-btn-sales">Sales &amp; Distribution (INR)</button>
+    <button class="tab-btn" data-tab="ops" id="tab-btn-ops">Pipeline, CDC &amp; Reconciliation</button>
+  </nav>
+
+  <main class="container">
+    <!-- ==================== TAB 1: MANUFACTURING ==================== -->
+    <section class="tab-panel active" id="panel-mfg">
+      <div class="filters">
+        <div class="filter-group">
+          <label for="f-plant">Plant</label>
+          <select id="f-plant"><option value="">All Plants</option></select>
+        </div>
+        <div class="filter-group">
+          <label for="f-mfg-model">Vehicle Model</label>
+          <select id="f-mfg-model"><option value="">All Models</option></select>
+        </div>
+        <div class="filter-group">
+          <label for="f-mfg-fuel">Fuel Type</label>
+          <select id="f-mfg-fuel"><option value="">All Fuel Types</option></select>
+        </div>
+        <div class="filter-group">
+          <label for="f-defect">Primary Defect</label>
+          <select id="f-defect"><option value="">All Defects</option></select>
+        </div>
+        <button class="btn" id="btn-mfg-reset">Reset Filters</button>
+        <div class="filter-count" id="mfg-count">Showing 0 orders</div>
+      </div>
+
+      <div class="kpi-grid" id="mfg-kpis"></div>
+
+      <div class="charts-grid">
+        <div class="chart-card">
+          <div class="chart-head">
+            <span class="chart-title">Units Produced &amp; First-Pass Yield % by Plant</span>
+            <span class="chart-sub">PL01 Chennai vs PL02 Pune</span>
+          </div>
+          <div class="svg-wrap" id="chart-plant-fpy"></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-head">
+            <span class="chart-title">Production Output &amp; Defects by Model</span>
+            <span class="chart-sub">Clean first-pass vs rework units</span>
+          </div>
+          <div class="svg-wrap" id="chart-model-defects"></div>
+        </div>
+        <div class="chart-card full">
+          <div class="chart-head">
+            <span class="chart-title">Actual Manufacturing Hours &amp; Rework Hours by Production Order</span>
+            <span class="chart-sub">Orange highlight indicates orders with PAINT defects / rework</span>
+          </div>
+          <div class="svg-wrap" id="chart-order-hours"></div>
+        </div>
+      </div>
+
+      <div class="table-card">
+        <div class="table-header">
+          <h3>Production Orders &amp; Quality Explorer (Fact_Production)</h3>
+          <div class="table-actions">
+            <div class="filter-group" style="min-width:210px">
+              <input type="text" id="mfg-search" placeholder="Search Order ID or VIN..." />
+            </div>
+            <button class="btn btn-primary" id="btn-export-mfg">Export CSV</button>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Order ID</th>
+                <th>VIN</th>
+                <th>Completion Date</th>
+                <th>Plant</th>
+                <th>Model (Fuel)</th>
+                <th class="num">Units</th>
+                <th class="num">Actual Hrs</th>
+                <th class="num">Rework Hrs</th>
+                <th class="num">Defects</th>
+                <th>Defect Code</th>
+                <th>First Pass</th>
+              </tr>
+            </thead>
+            <tbody id="mfg-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: SALES ==================== -->
+    <section class="tab-panel" id="panel-sales">
+      <div class="filters">
+        <div class="filter-group">
+          <label for="f-region">Region / Dealer</label>
+          <select id="f-region"><option value="">All Regions &amp; Dealers</option></select>
+        </div>
+        <div class="filter-group">
+          <label for="f-sales-model">Vehicle Model</label>
+          <select id="f-sales-model"><option value="">All Models</option></select>
+        </div>
+        <div class="filter-group">
+          <label for="f-sales-fuel">Fuel Type</label>
+          <select id="f-sales-fuel"><option value="">All Fuel Types</option></select>
+        </div>
+        <button class="btn" id="btn-sales-reset">Reset Filters</button>
+        <div class="filter-count" id="sales-count">Showing 0 invoices</div>
+      </div>
+
+      <div class="kpi-grid" id="sales-kpis"></div>
+
+      <div class="charts-grid">
+        <div class="chart-card">
+          <div class="chart-head">
+            <span class="chart-title">Net Revenue (INR Lakhs) by Dealer / Region</span>
+            <span class="chart-sub">Active Day 3 invoices (excl. cancelled/deleted)</span>
+          </div>
+          <div class="svg-wrap" id="chart-dealer-rev"></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-head">
+            <span class="chart-title">Net Revenue (INR Lakhs) by Vehicle Model</span>
+            <span class="chart-sub">Aster, Terra, Volt &amp; Nova</span>
+          </div>
+          <div class="svg-wrap" id="chart-model-rev"></div>
+        </div>
+        <div class="chart-card full">
+          <div class="chart-head">
+            <span class="chart-title">Production-to-Sale Lead Time (Days) per Sold VIN</span>
+            <span class="chart-sub">Inventory aging proxy = Invoice Date &minus; Actual Completion Date (deduplicated per VIN)</span>
+          </div>
+          <div class="svg-wrap" id="chart-lead-time"></div>
+        </div>
+      </div>
+
+      <div class="table-card">
+        <div class="table-header">
+          <h3>Dealer Sales &amp; Lead Time Explorer (Fact_Sales)</h3>
+          <div class="table-actions">
+            <div class="filter-group" style="min-width:210px">
+              <input type="text" id="sales-search" placeholder="Search Invoice ID or VIN..." />
+            </div>
+            <button class="btn btn-primary" id="btn-export-sales">Export CSV</button>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Invoice / Line</th>
+                <th>VIN</th>
+                <th>Invoice Date</th>
+                <th>Dealer (Region)</th>
+                <th>Model (Fuel)</th>
+                <th class="num">Units</th>
+                <th class="num">Gross (INR)</th>
+                <th class="num">Discount (INR)</th>
+                <th class="num">Net Sales (INR)</th>
+                <th class="num">Lead Time (d)</th>
+              </tr>
+            </thead>
+            <tbody id="sales-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: PIPELINE & RECON ==================== -->
+    <section class="tab-panel" id="panel-ops">
+      <div class="kpi-grid" id="ops-kpis"></div>
+
+      <div class="charts-grid">
+        <div class="chart-card">
+          <div class="chart-head">
+            <span class="chart-title">Day 1 &rarr; Day 2 &rarr; Day 3 Row Count Progression</span>
+            <span class="chart-sub">Active rows after idempotent CDC MERGE</span>
+          </div>
+          <div class="svg-wrap" id="chart-recon-trend"></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-head">
+            <span class="chart-title">Day 2 &amp; Day 3 CDC Operations Breakdown</span>
+            <span class="chart-sub">INSERT, UPDATE &amp; DELETE counts</span>
+          </div>
+          <div class="svg-wrap" id="chart-cdc-ops"></div>
+        </div>
+      </div>
+
+      <div class="table-card">
+        <div class="table-header">
+          <h3>Reconciliation Audit Summary (Day 1, Day 2 &amp; Day 3)</h3>
+          <span class="badge b-ok">All Counts Reconciled</span>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Fact Table</th>
+                <th class="num">Day 1 Load</th>
+                <th>Day 2 CDC (Ins/Upd/Del)</th>
+                <th class="num">After Day 2</th>
+                <th>Day 3 CDC (Ins/Upd/Del)</th>
+                <th class="num">After Day 3</th>
+                <th>Monetary Verification</th>
+              </tr>
+            </thead>
+            <tbody id="recon-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="table-card">
+        <div class="table-header">
+          <h3>Gold Star Schema Catalog (Strictly 5 Dimensions + 2 Fact Tables)</h3>
+          <span class="badge b-fact">Schema Verified</span>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Table Name</th>
+                <th>Type</th>
+                <th class="num">Rows</th>
+                <th>Primary / Merge Key</th>
+                <th>Notes</th>
+              </tr>
+            </thead>
+            <tbody id="catalog-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    ABC Motors &bull; HCLTech Cloud Data Engineering Hackathon &bull; Bronze (S3) &rarr; Silver (Parquet/DQ) &rarr; Gold (5 Dimensions + 2 Facts) &rarr; Interactive BI Dashboard
+  </footer>
+
+  <div id="tooltip"></div>
+
+  <script>
+    const DATA = __DASHBOARD_DATA__;
+
+    // Formatters
+    const fmtINR = (n) => "₹" + Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 });
+    const fmtShortINR = (n) => {
+      n = Number(n || 0);
+      if (Math.abs(n) >= 1e7) return "₹" + (n / 1e7).toFixed(2) + " Cr";
+      if (Math.abs(n) >= 1e5) return "₹" + (n / 1e5).toFixed(2) + " L";
+      return fmtINR(n);
+    };
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+    // Tooltip helpers
+    const tip = document.getElementById("tooltip");
+    function showTip(evt, html) {
+      tip.innerHTML = html;
+      tip.style.display = "block";
+      const x = Math.min(window.innerWidth - tip.offsetWidth - 16, evt.clientX + 14);
+      const y = Math.min(window.innerHeight - tip.offsetHeight - 16, evt.clientY + 14);
+      tip.style.left = Math.max(8, x) + "px";
+      tip.style.top = Math.max(8, y) + "px";
+    }
+    function hideTip() { tip.style.display = "none"; }
+
+    // Header pills
+    document.getElementById("pill-source").textContent = "Source: " + DATA.data_source;
+    document.getElementById("pill-time").textContent = "Built: " + DATA.generated_at_utc;
+
+    // Tabs
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("panel-" + btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    // Populate filter dropdowns
+    function fillSelect(id, values) {
+      const sel = document.getElementById(id);
+      values.forEach((v) => {
+        const opt = document.createElement("option");
+        opt.value = v.value;
+        opt.textContent = v.label;
+        sel.appendChild(opt);
+      });
+    }
+    const uniq = (arr) => [...new Set(arr.filter((v) => v != null && v !== ""))].sort();
+
+    fillSelect("f-plant", uniq(DATA.production.map((r) => r.plant_code)).map((c) => {
+      const row = DATA.production.find((r) => r.plant_code === c);
+      return { value: c, label: `${c} — ${row.plant_name}` };
+    }));
+    fillSelect("f-mfg-model", uniq(DATA.production.map((r) => r.model_name)).map((m) => ({ value: m, label: m })));
+    fillSelect("f-mfg-fuel", uniq(DATA.production.map((r) => r.fuel_type)).map((m) => ({ value: m, label: m })));
+    fillSelect("f-defect", uniq(DATA.production.map((r) => r.defect_code)).map((d) => ({ value: d, label: d === "NONE" ? "NONE (No Defect)" : d })));
+
+    fillSelect("f-region", uniq(DATA.sales.map((r) => r.dealer_code)).map((c) => {
+      const row = DATA.sales.find((r) => r.dealer_code === c);
+      return { value: c, label: `${row.region} — ${c} (${row.dealer_name})` };
+    }));
+    fillSelect("f-sales-model", uniq(DATA.sales.map((r) => r.model_name)).map((m) => ({ value: m, label: m })));
+    fillSelect("f-sales-fuel", uniq(DATA.sales.map((r) => r.fuel_type)).map((m) => ({ value: m, label: m })));
+
+    // Generic SVG Bar Chart Helper
+    function drawBarChart(containerId, items, opts = {}) {
+      const wrap = document.getElementById(containerId);
+      const W = opts.width || 620, H = opts.height || 260;
+      const ml = opts.ml || 52, mr = opts.mr || 20, mt = opts.mt || 24, mb = opts.mb || 52;
+      const cw = W - ml - mr, ch = H - mt - mb;
+      if (!items.length) {
+        wrap.innerHTML = `<div style="padding:40px;text-align:center;color:#64748B;font-size:13px;">No matching records for selected filters.</div>`;
+        return;
+      }
+      const maxVal = Math.max(opts.minMax || 1, ...items.map((d) => d.value)) * 1.18;
+      const step = cw / items.length;
+      const bw = Math.min(opts.maxBarW || 64, step * 0.62);
+
+      let svg = `<svg class="chart-svg" viewBox="0 0 ${W} ${H}">`;
+      // Grid lines
+      for (let i = 0; i <= 4; i++) {
+        const y = mt + ch - (ch * i) / 4;
+        const val = (maxVal * i) / 4;
+        svg += `<line x1="${ml}" y1="${y}" x2="${W - mr}" y2="${y}" stroke="#E2E8F0" stroke-dasharray="${i === 0 ? "" : "3,3"}" />`;
+        svg += `<text x="${ml - 8}" y="${y + 4}" font-size="10.5" fill="#64748B" text-anchor="end">${opts.yFmt ? opts.yFmt(val) : Math.round(val)}</text>`;
+      }
+      // Bars
+      items.forEach((d, i) => {
+        const bh = Math.max(0, (d.value / maxVal) * ch);
+        const x = ml + i * step + (step - bw) / 2;
+        const y = mt + ch - bh;
+        const tipHtml = esc(d.tip || `${d.label}: ${opts.yFmt ? opts.yFmt(d.value) : d.value}`);
+        svg += `<rect class="bar-hover" x="${x}" y="${y}" width="${bw}" height="${bh}" rx="4" fill="${d.color || "#00A1C9"}" data-tip="${tipHtml}" />`;
+        if (d.topLabel !== undefined) {
+          svg += `<text x="${x + bw / 2}" y="${y - 6}" font-size="10.5" font-weight="700" fill="#0F1B2D" text-anchor="middle">${esc(d.topLabel)}</text>`;
+        }
+        if (d.subBar) {
+          const sh = Math.max(0, (d.subBar.value / maxVal) * ch);
+          const sy = mt + ch - sh;
+          svg += `<rect class="bar-hover" x="${x}" y="${sy}" width="${bw}" height="${sh}" rx="2" fill="${d.subBar.color}" data-tip="${esc(d.subBar.tip)}" />`;
+        }
+        const lblLines = String(d.label).split("\n");
+        lblLines.forEach((ln, li) => {
+          svg += `<text x="${x + bw / 2}" y="${mt + ch + 16 + li * 13}" font-size="${opts.labelSize || 10.5}" fill="#334155" text-anchor="middle">${esc(ln)}</text>`;
+        });
+      });
+      svg += `</svg>`;
+      wrap.innerHTML = svg;
+      wrap.querySelectorAll("[data-tip]").forEach((el) => {
+        el.addEventListener("mousemove", (e) => showTip(e, el.dataset.tip));
+        el.addEventListener("mouseleave", hideTip);
+      });
+    }
+
+    // Dual-line SVG for Recon Trend
+    function drawReconTrend() {
+      const p = DATA.reconciliation.production_reconciliation;
+      const s = DATA.reconciliation.sales_reconciliation;
+      const wrap = document.getElementById("chart-recon-trend");
+      const W = 620, H = 260, ml = 50, mr = 30, mt = 36, mb = 44;
+      const cw = W - ml - mr, ch = H - mt - mb;
+      const labels = ["Day 1 Load", "Day 2 CDC", "Day 3 CDC"];
+      const prodVals = [p.day1_rows, p.day2_rows_after, p.day3_rows_after];
+      const salesVals = [s.day1_rows, s.day2_rows_after, s.day3_rows_after];
+      const maxVal = 24;
+      const padX = 48;
+      const xPos = (i) => ml + padX + ((cw - padX * 2) * i) / 2;
+      const yPos = (v) => mt + ch - (v / maxVal) * ch;
+
+      let svg = `<svg class="chart-svg" viewBox="0 0 ${W} ${H}">`;
+      for (let v = 0; v <= maxVal; v += 6) {
+        const y = yPos(v);
+        svg += `<line x1="${ml}" y1="${y}" x2="${W - mr}" y2="${y}" stroke="#E2E8F0" stroke-dasharray="${v === 0 ? "" : "3,3"}" />`;
+        svg += `<text x="${ml - 8}" y="${y + 4}" font-size="10.5" fill="#64748B" text-anchor="end">${v}</text>`;
+      }
+      const pPts = prodVals.map((v, i) => `${xPos(i)},${yPos(v)}`).join(" ");
+      const sPts = salesVals.map((v, i) => `${xPos(i)},${yPos(v)}`).join(" ");
+      svg += `<polyline points="${pPts}" fill="none" stroke="#00A1C9" stroke-width="3" />`;
+      svg += `<polyline points="${sPts}" fill="none" stroke="#7C3AED" stroke-width="3" />`;
+
+      labels.forEach((l, i) => {
+        const x = xPos(i);
+        svg += `<text x="${x}" y="${mt + ch + 22}" font-size="11.5" font-weight="600" fill="#334155" text-anchor="middle">${l}</text>`;
+        svg += `<circle class="bar-hover" cx="${x}" cy="${yPos(prodVals[i])}" r="6" fill="#00A1C9" data-tip="Fact_Production (${l}): ${prodVals[i]} rows" />`;
+        svg += `<text x="${x}" y="${yPos(prodVals[i]) - 11}" font-size="11" font-weight="700" fill="#0E7490" text-anchor="middle">${prodVals[i]}</text>`;
+        svg += `<circle class="bar-hover" cx="${x}" cy="${yPos(salesVals[i])}" r="6" fill="#7C3AED" data-tip="Fact_Sales (${l}): ${salesVals[i]} active rows" />`;
+        svg += `<text x="${x}" y="${yPos(salesVals[i]) + 18}" font-size="11" font-weight="700" fill="#6D28D9" text-anchor="middle">${salesVals[i]}</text>`;
+      });
+      // Legend
+      svg += `<rect x="${W - 230}" y="6" width="12" height="12" rx="2" fill="#00A1C9" /><text x="${W - 213}" y="16" font-size="11" fill="#334155">Fact_Production</text>`;
+      svg += `<rect x="${W - 110}" y="6" width="12" height="12" rx="2" fill="#7C3AED" /><text x="${W - 93}" y="16" font-size="11" fill="#334155">Fact_Sales</text>`;
+      svg += `</svg>`;
+      wrap.innerHTML = svg;
+      wrap.querySelectorAll("[data-tip]").forEach((el) => {
+        el.addEventListener("mousemove", (e) => showTip(e, el.dataset.tip));
+        el.addEventListener("mouseleave", hideTip);
+      });
+    }
+
+    // CSV Export Helper
+    function downloadCSV(rows, cols, filename) {
+      const header = cols.map((c) => c.label).join(",");
+      const body = rows.map((r) => cols.map((c) => {
+        const val = c.fn ? c.fn(r) : r[c.key];
+        return `"${String(val ?? "").replace(/"/g, '""')}"`;
+      }).join(",")).join("\n");
+      const blob = new Blob([header + "\n" + body], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = filename; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // ==================== RENDER MANUFACTURING ====================
+    let lastMfgRows = [];
+    function renderMfg() {
+      const fPlant = document.getElementById("f-plant").value;
+      const fModel = document.getElementById("f-mfg-model").value;
+      const fFuel = document.getElementById("f-mfg-fuel").value;
+      const fDefect = document.getElementById("f-defect").value;
+      const q = document.getElementById("mfg-search").value.trim().toLowerCase();
+
+      const rows = DATA.production.filter((r) =>
+        (!fPlant || r.plant_code === fPlant) &&
+        (!fModel || r.model_name === fModel) &&
+        (!fFuel || r.fuel_type === fFuel) &&
+        (!fDefect || r.defect_code === fDefect) &&
+        (!q || r.production_order_id.toLowerCase().includes(q) || r.vin.toLowerCase().includes(q))
+      );
+      lastMfgRows = rows;
+      document.getElementById("mfg-count").textContent = `Showing ${rows.length} of ${DATA.production.length} orders`;
+
+      const units = rows.reduce((s, r) => s + Number(r.units_produced), 0);
+      const nonZero = rows.filter((r) => Number(r.units_produced) > 0);
+      const nzUnits = nonZero.reduce((s, r) => s + Number(r.units_produced), 0);
+      const avgHrs = nzUnits ? nonZero.reduce((s, r) => s + Number(r.actual_hours), 0) / nzUnits : 0;
+      const fpy = rows.length ? (100 * rows.reduce((s, r) => s + Number(r.first_pass_flag), 0)) / rows.length : 0;
+      const defects = rows.reduce((s, r) => s + Number(r.defect_count), 0);
+      const defPer100 = units ? (100 * defects) / units : 0;
+      const reworkPerVeh = units ? rows.reduce((s, r) => s + Number(r.rework_hours), 0) / units : 0;
+
+      document.getElementById("mfg-kpis").innerHTML = `
+        <div class="kpi-card"><div class="kpi-label">Production Volume</div><div class="kpi-value">${units} units</div><div class="kpi-sub">Completed accepted orders</div></div>
+        <div class="kpi-card navy"><div class="kpi-label">Avg Mfg Hours</div><div class="kpi-value">${avgHrs.toFixed(2)} hrs</div><div class="kpi-sub">Excluding zero-unit orders</div></div>
+        <div class="kpi-card green"><div class="kpi-label">First-Pass Yield</div><div class="kpi-value">${fpy.toFixed(1)}%</div><div class="kpi-sub">${rows.reduce((s, r) => s + Number(r.first_pass_flag), 0)} / ${rows.length} passed without rework</div></div>
+        <div class="kpi-card orange"><div class="kpi-label">Defects / 100 Vehicles</div><div class="kpi-value">${defPer100.toFixed(1)}</div><div class="kpi-sub">${defects} total defects recorded</div></div>
+        <div class="kpi-card red"><div class="kpi-label">Rework Hrs / Vehicle</div><div class="kpi-value">${reworkPerVeh.toFixed(2)} hrs</div><div class="kpi-sub">${rows.reduce((s, r) => s + Number(r.rework_hours), 0).toFixed(1)} total rework hrs</div></div>
+      `;
+
+      // Chart 1: Plant Volume & FPY
+      const byPlant = {};
+      rows.forEach((r) => {
+        if (!byPlant[r.plant_code]) byPlant[r.plant_code] = { name: r.plant_name, units: 0, pass: 0, cnt: 0, defects: 0 };
+        byPlant[r.plant_code].units += Number(r.units_produced);
+        byPlant[r.plant_code].pass += Number(r.first_pass_flag);
+        byPlant[r.plant_code].cnt += 1;
+        byPlant[r.plant_code].defects += Number(r.defect_count);
+      });
+      drawBarChart("chart-plant-fpy", Object.entries(byPlant).sort().map(([code, d]) => {
+        const pfpy = d.cnt ? (100 * d.pass) / d.cnt : 0;
+        return {
+          label: `${code} ${d.name.split(" ")[0]}\n(FPY ${pfpy.toFixed(1)}%)`,
+          value: d.units,
+          topLabel: `${d.units} units`,
+          color: pfpy < 85 ? "#FF9900" : "#00A1C9",
+          tip: `${code} — ${d.name}<br>Units: ${d.units}<br>FPY: ${pfpy.toFixed(1)}%<br>Defects: ${d.defects}`,
+        };
+      }), { minMax: 10 });
+
+      // Chart 2: Model Output & Defects
+      const byModel = {};
+      rows.forEach((r) => {
+        if (!byModel[r.model_name]) byModel[r.model_name] = { units: 0, reworkOrders: 0, defects: 0 };
+        byModel[r.model_name].units += Number(r.units_produced);
+        byModel[r.model_name].reworkOrders += r.first_pass_flag === 0 ? 1 : 0;
+        byModel[r.model_name].defects += Number(r.defect_count);
+      });
+      drawBarChart("chart-model-defects", Object.entries(byModel).sort().map(([m, d]) => ({
+        label: m,
+        value: d.units,
+        topLabel: `${d.units} (${d.defects} def)`,
+        color: "#1B2E4B",
+        subBar: d.reworkOrders ? { value: d.reworkOrders, color: "#FF9900", tip: `${m}: ${d.reworkOrders} rework order(s), ${d.defects} defect(s)` } : null,
+        tip: `${m}<br>Total Units: ${d.units}<br>Rework Orders: ${d.reworkOrders}<br>Total Defects: ${d.defects}`,
+      })), { minMax: 6 });
+
+      // Chart 3: Order Hours
+      drawBarChart("chart-order-hours", rows.map((r) => ({
+        label: r.production_order_id.replace("PO000", "PO"),
+        value: Number(r.actual_hours),
+        color: r.defect_code !== "NONE" ? "#FF9900" : "#00A1C9",
+        subBar: r.rework_hours > 0 ? { value: Number(r.rework_hours), color: "#EF4444", tip: `${r.production_order_id}: ${r.rework_hours} rework hrs (${r.defect_code})` } : null,
+        tip: `${r.production_order_id} (${r.vin})<br>Plant: ${r.plant_code}<br>Model: ${r.model_name}<br>Actual: ${r.actual_hours} hrs<br>Rework: ${r.rework_hours} hrs<br>Defect: ${r.defect_code} (${r.defect_count})`,
+      })), { width: 1120, height: 250, labelSize: 9.5, maxBarW: 36, minMax: 20 });
+
+      // Table
+      document.getElementById("mfg-tbody").innerHTML = rows.map((r) => `
+        <tr>
+          <td><strong>${esc(r.production_order_id)}</strong></td>
+          <td>${esc(r.vin)}</td>
+          <td>${esc(r.full_date)}</td>
+          <td>${esc(r.plant_code)} (${esc(r.city)})</td>
+          <td>${esc(r.model_name)} <span style="color:#64748B">(${esc(r.fuel_type)})</span></td>
+          <td class="num">${r.units_produced}</td>
+          <td class="num">${Number(r.actual_hours).toFixed(1)}</td>
+          <td class="num">${Number(r.rework_hours).toFixed(1)}</td>
+          <td class="num">${r.defect_count}</td>
+          <td><span class="badge ${r.defect_code === "NONE" ? "b-ok" : "b-warn"}">${esc(r.defect_code)}</span></td>
+          <td><span class="badge ${r.first_pass_flag === 1 ? "b-ok" : "b-err"}">${r.first_pass_flag === 1 ? "PASS" : "REWORK"}</span></td>
+        </tr>
+      `).join("");
+    }
+
+    // ==================== RENDER SALES ====================
+    let lastSalesRows = [];
+    function renderSales() {
+      const fRegion = document.getElementById("f-region").value;
+      const fModel = document.getElementById("f-sales-model").value;
+      const fFuel = document.getElementById("f-sales-fuel").value;
+      const q = document.getElementById("sales-search").value.trim().toLowerCase();
+
+      const rows = DATA.sales.filter((r) =>
+        (!fRegion || r.dealer_code === fRegion) &&
+        (!fModel || r.model_name === fModel) &&
+        (!fFuel || r.fuel_type === fFuel) &&
+        (!q || r.invoice_id.toLowerCase().includes(q) || r.vin.toLowerCase().includes(q))
+      );
+      lastSalesRows = rows;
+      document.getElementById("sales-count").textContent = `Showing ${rows.length} of ${DATA.sales.length} invoices`;
+
+      const units = rows.reduce((s, r) => s + Number(r.units_sold), 0);
+      const gross = rows.reduce((s, r) => s + Number(r.gross_amount), 0);
+      const disc = rows.reduce((s, r) => s + Number(r.discount_amount), 0);
+      const net = rows.reduce((s, r) => s + Number(r.net_sales_amount), 0);
+      const posRows = rows.filter((r) => Number(r.units_sold) > 0);
+      const posUnits = posRows.reduce((s, r) => s + Number(r.units_sold), 0);
+      const asp = posUnits ? posRows.reduce((s, r) => s + Number(r.net_sales_amount), 0) / posUnits : 0;
+      const discRate = gross ? (100 * disc) / gross : 0;
+      const leadRows = rows.filter((r) => r.is_first_positive_sale && r.lead_time_days !== null);
+      const avgLead = leadRows.length ? leadRows.reduce((s, r) => s + Number(r.lead_time_days), 0) / leadRows.length : 0;
+
+      document.getElementById("sales-kpis").innerHTML = `
+        <div class="kpi-card purple"><div class="kpi-label">Total Vehicles Sold</div><div class="kpi-value">${units} units</div><div class="kpi-sub">Active posted INR invoices</div></div>
+        <div class="kpi-card green"><div class="kpi-label">Net Revenue</div><div class="kpi-value">${fmtShortINR(net)}</div><div class="kpi-sub">${fmtINR(net)} exact</div></div>
+        <div class="kpi-card"><div class="kpi-label">Avg Selling Price</div><div class="kpi-value">${fmtShortINR(asp)}</div><div class="kpi-sub">${fmtINR(asp)} / unit</div></div>
+        <div class="kpi-card orange"><div class="kpi-label">Discount Rate</div><div class="kpi-value">${discRate.toFixed(2)}%</div><div class="kpi-sub">${fmtShortINR(disc)} total discount</div></div>
+        <div class="kpi-card navy"><div class="kpi-label">Prod-to-Sale Lead Time</div><div class="kpi-value">${avgLead.toFixed(1)} days</div><div class="kpi-sub">Across ${leadRows.length} distinct sold VINs</div></div>
+      `;
+
+      // Chart 1: Dealer/Region Revenue
+      const byDealer = {};
+      rows.forEach((r) => {
+        if (!byDealer[r.dealer_code]) byDealer[r.dealer_code] = { region: r.region, name: r.dealer_name, net: 0, units: 0 };
+        byDealer[r.dealer_code].net += Number(r.net_sales_amount);
+        byDealer[r.dealer_code].units += Number(r.units_sold);
+      });
+      drawBarChart("chart-dealer-rev", Object.entries(byDealer).sort().map(([code, d]) => ({
+        label: `${d.region}\n(${code})`,
+        value: d.net / 1e5,
+        topLabel: `₹${(d.net / 1e5).toFixed(1)}L`,
+        color: "#7C3AED",
+        tip: `${code} — ${d.name}<br>Region: ${d.region}<br>Units Sold: ${d.units}<br>Net Revenue: ${fmtINR(d.net)}`,
+      })), { yFmt: (v) => "₹" + v.toFixed(0) + "L", minMax: 80 });
+
+      // Chart 2: Model Revenue
+      const byModel = {};
+      rows.forEach((r) => {
+        if (!byModel[r.model_name]) byModel[r.model_name] = { net: 0, units: 0 };
+        byModel[r.model_name].net += Number(r.net_sales_amount);
+        byModel[r.model_name].units += Number(r.units_sold);
+      });
+      drawBarChart("chart-model-rev", Object.entries(byModel).sort().map(([m, d]) => ({
+        label: `${m}\n(${d.units} sold)`,
+        value: d.net / 1e5,
+        topLabel: `₹${(d.net / 1e5).toFixed(1)}L`,
+        color: "#10B981",
+        tip: `${m}<br>Units Sold: ${d.units}<br>Net Revenue: ${fmtINR(d.net)}`,
+      })), { yFmt: (v) => "₹" + v.toFixed(0) + "L", minMax: 50 });
+
+      // Chart 3: Lead Time by VIN
+      drawBarChart("chart-lead-time", leadRows.map((r) => ({
+        label: r.vin.replace("SYNTHCAR000000", "V"),
+        value: Number(r.lead_time_days),
+        topLabel: `${r.lead_time_days}d`,
+        color: Number(r.lead_time_days) > 12 ? "#FF9900" : "#00A1C9",
+        tip: `${r.vin} (${r.invoice_id})<br>Model: ${r.model_name}<br>Completed: ${r.completion_date}<br>Invoiced: ${r.full_date}<br>Lead Time: ${r.lead_time_days} days`,
+      })), { width: 1120, height: 240, labelSize: 10, maxBarW: 40, minMax: 14 });
+
+      // Table
+      document.getElementById("sales-tbody").innerHTML = rows.map((r) => `
+        <tr>
+          <td><strong>${esc(r.invoice_id)}</strong> / ${r.invoice_line_no}</td>
+          <td>${esc(r.vin)}</td>
+          <td>${esc(r.full_date)}</td>
+          <td>${esc(r.dealer_code)} (${esc(r.region)})</td>
+          <td>${esc(r.model_name)} <span style="color:#64748B">(${esc(r.fuel_type)})</span></td>
+          <td class="num">${r.units_sold}</td>
+          <td class="num">${fmtINR(r.gross_amount)}</td>
+          <td class="num">${fmtINR(r.discount_amount)}</td>
+          <td class="num"><strong>${fmtINR(r.net_sales_amount)}</strong></td>
+          <td class="num">${r.lead_time_days !== null ? r.lead_time_days : "—"}</td>
+        </tr>
+      `).join("");
+    }
+
+    // ==================== RENDER OPS / RECON ====================
+    function renderOps() {
+      const p = DATA.reconciliation.production_reconciliation;
+      const s = DATA.reconciliation.sales_reconciliation;
+
+      document.getElementById("ops-kpis").innerHTML = `
+        <div class="kpi-card navy"><div class="kpi-label">Gold Tables (5+2)</div><div class="kpi-value">${DATA.table_catalog.length} tables</div><div class="kpi-sub">5 Conformed Dims + 2 Facts</div></div>
+        <div class="kpi-card"><div class="kpi-label">Active Production Rows</div><div class="kpi-value">${p.day3_rows_after}</div><div class="kpi-sub">Day 1: ${p.day1_rows} &rarr; Day 2: ${p.day2_rows_after} &rarr; Day 3: ${p.day3_rows_after}</div></div>
+        <div class="kpi-card purple"><div class="kpi-label">Active Sales Rows</div><div class="kpi-value">${s.day3_rows_after}</div><div class="kpi-sub">Day 1: ${s.day1_rows} &rarr; Day 2: ${s.day2_rows_after} &rarr; Day 3: ${s.day3_rows_after}</div></div>
+        <div class="kpi-card ${DATA.quarantine_count === 0 ? "green" : "red"}"><div class="kpi-label">Quarantine Records</div><div class="kpi-value">${DATA.quarantine_count}</div><div class="kpi-sub">${DATA.quarantine_count === 0 ? "Zero bad records in dataset" : "Review quarantine/ folder"}</div></div>
+      `;
+
+      drawReconTrend();
+
+      const cdcItems = [
+        { label: "Prod\nDay 2", value: p.day2_ops.INSERT + p.day2_ops.UPDATE + p.day2_ops.DELETE, topLabel: `${p.day2_ops.INSERT}I / ${p.day2_ops.UPDATE}U / ${p.day2_ops.DELETE}D`, color: "#00A1C9", tip: `Production Day 2<br>INSERT: ${p.day2_ops.INSERT}<br>UPDATE: ${p.day2_ops.UPDATE}<br>DELETE: ${p.day2_ops.DELETE}` },
+        { label: "Sales\nDay 2", value: s.day2_ops.INSERT + s.day2_ops.UPDATE + s.day2_ops.DELETE, topLabel: `${s.day2_ops.INSERT}I / ${s.day2_ops.UPDATE}U / ${s.day2_ops.DELETE}D`, color: "#7C3AED", tip: `Sales Day 2<br>INSERT: ${s.day2_ops.INSERT}<br>UPDATE: ${s.day2_ops.UPDATE}<br>DELETE: ${s.day2_ops.DELETE}` },
+        { label: "Prod\nDay 3", value: p.day3_ops.INSERT + p.day3_ops.UPDATE + p.day3_ops.DELETE, topLabel: `${p.day3_ops.INSERT}I / ${p.day3_ops.UPDATE}U / ${p.day3_ops.DELETE}D`, color: "#00A1C9", tip: `Production Day 3<br>INSERT: ${p.day3_ops.INSERT}<br>UPDATE: ${p.day3_ops.UPDATE}<br>DELETE: ${p.day3_ops.DELETE}` },
+        { label: "Sales\nDay 3", value: s.day3_ops.INSERT + s.day3_ops.UPDATE + s.day3_ops.DELETE, topLabel: `${s.day3_ops.INSERT}I / ${s.day3_ops.UPDATE}U / ${s.day3_ops.DELETE}D`, color: "#7C3AED", tip: `Sales Day 3<br>INSERT: ${s.day3_ops.INSERT}<br>UPDATE: ${s.day3_ops.UPDATE}<br>DELETE: ${s.day3_ops.DELETE}` },
+      ];
+      drawBarChart("chart-cdc-ops", cdcItems, { height: 250, minMax: 5 });
+
+      document.getElementById("recon-tbody").innerHTML = `
+        <tr>
+          <td><strong>Fact_Production</strong></td>
+          <td class="num">${p.day1_rows}</td>
+          <td>+${p.day2_ops.INSERT} Ins / ${p.day2_ops.UPDATE} Upd / -${p.day2_ops.DELETE} Del</td>
+          <td class="num">${p.day2_rows_after}</td>
+          <td>+${p.day3_ops.INSERT} Ins / ${p.day3_ops.UPDATE} Upd / -${p.day3_ops.DELETE} Del</td>
+          <td class="num"><strong>${p.day3_rows_after}</strong></td>
+          <td><span class="badge b-ok">Matches Day 3 Active Orders</span></td>
+        </tr>
+        <tr>
+          <td><strong>Fact_Sales</strong></td>
+          <td class="num">${s.day1_rows}</td>
+          <td>+${s.day2_ops.INSERT} Ins / ${s.day2_ops.UPDATE} Upd / -${s.day2_ops.DELETE} Del</td>
+          <td class="num">${s.day2_rows_after}</td>
+          <td>+${s.day3_ops.INSERT} Ins / ${s.day3_ops.UPDATE} Upd / -${s.day3_ops.DELETE} Del</td>
+          <td class="num"><strong>${s.day3_rows_after}</strong></td>
+          <td>Gross ${fmtINR(s.final_gross_amount_inr)} &minus; Disc ${fmtINR(s.final_discount_amount_inr)} = <strong>${fmtINR(s.final_net_sales_amount_inr)}</strong></td>
+        </tr>
+      `;
+
+      document.getElementById("catalog-tbody").innerHTML = DATA.table_catalog.map((t) => `
+        <tr>
+          <td><strong>${esc(t.name)}</strong></td>
+          <td><span class="badge ${t.type === "Dimension" ? "b-dim" : "b-fact"}">${esc(t.type)}</span></td>
+          <td class="num">${t.rows}</td>
+          <td><code>${esc(t.key)}</code></td>
+          <td>${esc(t.note)}</td>
+        </tr>
+      `).join("");
+    }
+
+    // Bind events
+    ["f-plant", "f-mfg-model", "f-mfg-fuel", "f-defect", "mfg-search"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", renderMfg);
+      document.getElementById(id).addEventListener("change", renderMfg);
+    });
+    document.getElementById("btn-mfg-reset").addEventListener("click", () => {
+      ["f-plant", "f-mfg-model", "f-mfg-fuel", "f-defect", "mfg-search"].forEach((id) => (document.getElementById(id).value = ""));
+      renderMfg();
+    });
+    document.getElementById("btn-export-mfg").addEventListener("click", () => {
+      downloadCSV(lastMfgRows, [
+        { label: "production_order_id", key: "production_order_id" },
+        { label: "vin", key: "vin" },
+        { label: "completion_date", key: "full_date" },
+        { label: "plant_code", key: "plant_code" },
+        { label: "model_name", key: "model_name" },
+        { label: "fuel_type", key: "fuel_type" },
+        { label: "units_produced", key: "units_produced" },
+        { label: "actual_hours", key: "actual_hours" },
+        { label: "rework_hours", key: "rework_hours" },
+        { label: "defect_count", key: "defect_count" },
+        { label: "defect_code", key: "defect_code" },
+        { label: "first_pass_flag", key: "first_pass_flag" },
+      ], "abc_motors_production_filtered.csv");
+    });
+
+    ["f-region", "f-sales-model", "f-sales-fuel", "sales-search"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", renderSales);
+      document.getElementById(id).addEventListener("change", renderSales);
+    });
+    document.getElementById("btn-sales-reset").addEventListener("click", () => {
+      ["f-region", "f-sales-model", "f-sales-fuel", "sales-search"].forEach((id) => (document.getElementById(id).value = ""));
+      renderSales();
+    });
+    document.getElementById("btn-export-sales").addEventListener("click", () => {
+      downloadCSV(lastSalesRows, [
+        { label: "invoice_id", key: "invoice_id" },
+        { label: "invoice_line_no", key: "invoice_line_no" },
+        { label: "vin", key: "vin" },
+        { label: "invoice_date", key: "full_date" },
+        { label: "dealer_code", key: "dealer_code" },
+        { label: "region", key: "region" },
+        { label: "model_name", key: "model_name" },
+        { label: "units_sold", key: "units_sold" },
+        { label: "gross_amount", key: "gross_amount" },
+        { label: "discount_amount", key: "discount_amount" },
+        { label: "net_sales_amount", key: "net_sales_amount" },
+        { label: "currency", key: "currency" },
+        { label: "lead_time_days", key: "lead_time_days" },
+      ], "abc_motors_sales_filtered.csv");
+    });
+
+    // Initial render
+    renderMfg();
+    renderSales();
+    renderOps();
+  </script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+{
+  "bucket_name": "abc-motors-data-lake",
+  "aws_region": "ap-south-1",
+  "s3_prefixes": {
+    "bronze": "bronze",
+    "metadata_logs": "metadata/ingestion_logs",
+    "batch_manifests": "metadata/batch_manifests",
+    "quarantine": "quarantine"
+  },
+  "day1_files": [
+    "calendar.csv",
+    "dealer_master.csv",
+    "dealer_sales.csv",
+    "model_catalog.csv",
+    "plant_master.csv",
+    "production_orders_cdc.csv",
+    "vehicle_master.csv"
+  ],
+  "day2_files": [
+    "fact_production_day2_incremental.csv",
+    "fact_sales_day2_incremental.csv"
+  ],
+  "day3_files": [
+    "fact_production_day3_incremental.csv",
+    "fact_sales_day3_incremental.csv"
+  ]
+}
